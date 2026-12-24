@@ -27,4 +27,5 @@ LOCAL_MODULE_OWNER := marvell
 LOCAL_CFLAGS += -Wno-error  # Pie: legacy Marvell code
 LOCAL_C_INCLUDES += hardware/marvell/compat-headers
 LOCAL_CFLAGS += -Wno-error -Wno-everything
+LOCAL_HEADER_LIBRARIES := libutils_headers libcutils_headers libhardware_headers
 include $(BUILD_SHARED_LIBRARY)

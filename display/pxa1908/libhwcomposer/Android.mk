@@ -7,7 +7,7 @@ LOCAL_PROPRIETARY_MODULE := true
 LOCAL_MODULE_RELATIVE_PATH := hw
 LOCAL_SRC_FILES := \
     hwcomposer.cpp HWCDisplayEventMonitor.cpp HWBaselayComposer.cpp HWCTint.cpp HWCCompat.cpp \
-    HWOverlayComposer.cpp HWCFenceManager.cpp GcuEngine.cpp \
+    HWOverlayComposer.cpp HWCFenceManager.cpp sw_sync_compat.c GcuEngine.cpp \
     OverlayDisplayEngine/IDisplayEngine.cpp OverlayDisplayEngine/IOverlay.cpp OverlayDisplayEngine/V4L2Overlay.cpp
 LOCAL_C_INCLUDES := \
     hardware/marvell/libmvmem \
