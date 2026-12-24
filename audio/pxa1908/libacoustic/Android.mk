@@ -14,4 +14,42 @@ LOCAL_MODULE_SUFFIX := .so
 #LOCAL_ADDITIONAL_DEPENDENCIES := \
 
 LOCAL_CHECK_ELF_FILES := false
+# loaded by the audio HAL; the .vendor ones are needed by the modem programs
+LOCAL_REQUIRED_MODULES := libippsp libippvp libmiscgen libnetutils.vendor libpower.vendor libsqlite.vendor
+include $(BUILD_PREBUILT)
+
+include $(CLEAR_VARS)
+LOCAL_PROPRIETARY_MODULE := true
+LOCAL_LICENSE_KINDS := legacy_proprietary
+LOCAL_LICENSE_CONDITIONS := by_exception_only
+LOCAL_SRC_FILES := libippsp.so
+LOCAL_MODULE := libippsp
+LOCAL_MODULE_CLASS := SHARED_LIBRARIES
+LOCAL_MODULE_SUFFIX := .so
+LOCAL_STRIP_MODULE := false
+LOCAL_CHECK_ELF_FILES := false
+include $(BUILD_PREBUILT)
+
+include $(CLEAR_VARS)
+LOCAL_PROPRIETARY_MODULE := true
+LOCAL_LICENSE_KINDS := legacy_proprietary
+LOCAL_LICENSE_CONDITIONS := by_exception_only
+LOCAL_SRC_FILES := libippvp.so
+LOCAL_MODULE := libippvp
+LOCAL_MODULE_CLASS := SHARED_LIBRARIES
+LOCAL_MODULE_SUFFIX := .so
+LOCAL_STRIP_MODULE := false
+LOCAL_CHECK_ELF_FILES := false
+include $(BUILD_PREBUILT)
+
+include $(CLEAR_VARS)
+LOCAL_PROPRIETARY_MODULE := true
+LOCAL_LICENSE_KINDS := legacy_proprietary
+LOCAL_LICENSE_CONDITIONS := by_exception_only
+LOCAL_SRC_FILES := libmiscgen.so
+LOCAL_MODULE := libmiscgen
+LOCAL_MODULE_CLASS := SHARED_LIBRARIES
+LOCAL_MODULE_SUFFIX := .so
+LOCAL_STRIP_MODULE := false
+LOCAL_CHECK_ELF_FILES := false
 include $(BUILD_PREBUILT)
