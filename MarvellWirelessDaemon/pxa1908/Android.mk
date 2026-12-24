@@ -17,6 +17,9 @@
 LOCAL_PATH:= $(call my-dir)
 
 include $(CLEAR_VARS)
+LOCAL_PROPRIETARY_MODULE := true
+LOCAL_LICENSE_KINDS := SPDX-license-identifier-Apache-2.0
+LOCAL_LICENSE_CONDITIONS := notice
 LOCAL_C_INCLUDES := \
 
 LOCAL_SRC_FILES := \
@@ -28,9 +31,10 @@ LOCAL_SHARED_LIBRARIES := \
     libutils
 
 LOCAL_MODULE      := MarvellWirelessDaemon
-LOCAL_MODULE_TAGS := optional
-LOCAL_CFLAGS      += -Werror
+LOCAL_CFLAGS      += -Wno-error
 
 LOCAL_SHARED_LIBRARIES += liblog
 LOCAL_CFLAGS += -Wno-error  # Pie: legacy Marvell code
+LOCAL_C_INCLUDES += hardware/marvell/compat-headers
+LOCAL_CFLAGS += -Wno-error -Wno-everything
 include $(BUILD_EXECUTABLE)

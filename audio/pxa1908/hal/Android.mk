@@ -16,6 +16,9 @@ LOCAL_PATH:= $(call my-dir)
 
 # build audio.primary.mrvl.so
 include $(CLEAR_VARS)
+LOCAL_PROPRIETARY_MODULE := true
+LOCAL_LICENSE_KINDS := SPDX-license-identifier-Apache-2.0
+LOCAL_LICENSE_CONDITIONS := notice
 
 LOCAL_SRC_FILES:= \
     audio_hw_mrvl.c \
@@ -44,9 +47,8 @@ LOCAL_SHARED_LIBRARIES := \
 
 LOCAL_MODULE:= audio.primary.mrvl
 LOCAL_MODULE_RELATIVE_PATH := hw
-LOCAL_MODULE_TAGS := optional
 # Legacy Marvell HAL written for GCC: under clang it produces many harmless
-# warnings (GNU designators in N headers, unused code), so no -Werror here.
+# warnings (GNU designators in N headers, unused code), so no -Wno-error here.
 LOCAL_CFLAGS += -Wall -Wno-parentheses -Wno-gnu-designator -Wno-unused-parameter
 
 ifeq ($(TARGET_TINY_ALSA_IGNORE_SILENCE_SIZE),true)
@@ -98,4 +100,6 @@ ifeq ($(strip $(BOARD_AUDIO_COMPONENT_APU)), MAP-LITE)
 endif
 
 LOCAL_CFLAGS += -Wno-error  # Pie: legacy Marvell code
+LOCAL_C_INCLUDES += hardware/marvell/compat-headers
+LOCAL_CFLAGS += -Wno-error -Wno-everything
 include $(BUILD_SHARED_LIBRARY)

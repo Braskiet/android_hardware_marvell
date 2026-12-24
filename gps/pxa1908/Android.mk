@@ -17,6 +17,9 @@ LOCAL_PATH := $(call my-dir)
 # HAL module implemenation stored in
 # hw/<POWERS_HARDWARE_MODULE_ID>.<ro.hardware>.so
 include $(CLEAR_VARS)
+LOCAL_PROPRIETARY_MODULE := true
+LOCAL_LICENSE_KINDS := SPDX-license-identifier-Apache-2.0
+LOCAL_LICENSE_CONDITIONS := notice
 
 LOCAL_MODULE_RELATIVE_PATH := hw
 LOCAL_C_INCLUDES += hardware/libhardware/include
@@ -26,4 +29,6 @@ LOCAL_MODULE := gps.$(TARGET_BOARD_PLATFORM)
 LOCAL_CFLAGS := \
 	-DLOG_TAG=\"gps.mrvl\"
 LOCAL_CFLAGS += -Wno-error  # Pie: legacy Marvell code
+LOCAL_C_INCLUDES += hardware/marvell/compat-headers
+LOCAL_CFLAGS += -Wno-error -Wno-everything
 include $(BUILD_SHARED_LIBRARY)

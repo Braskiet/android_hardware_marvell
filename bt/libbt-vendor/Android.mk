@@ -1,6 +1,9 @@
 LOCAL_PATH := $(call my-dir)
 
 include $(CLEAR_VARS)
+LOCAL_PROPRIETARY_MODULE := true
+LOCAL_LICENSE_KINDS := SPDX-license-identifier-Apache-2.0
+LOCAL_LICENSE_CONDITIONS := notice
 
 BDROID_DIR := $(TOP_DIR)system/bt
 
@@ -16,10 +19,10 @@ LOCAL_SHARED_LIBRARIES := \
         liblog
 
 LOCAL_MODULE := libbt-vendor
-LOCAL_MODULE_TAGS := optional
 LOCAL_MODULE_CLASS := SHARED_LIBRARIES
 LOCAL_MODULE_OWNER := marvell
-LOCAL_MODULE_PATH := $(TARGET_OUT_VENDOR_SHARED_LIBRARIES)
 
 LOCAL_CFLAGS += -Wno-error  # Pie: legacy Marvell code
+LOCAL_C_INCLUDES += hardware/marvell/compat-headers
+LOCAL_CFLAGS += -Wno-error -Wno-everything
 include $(BUILD_SHARED_LIBRARY)
