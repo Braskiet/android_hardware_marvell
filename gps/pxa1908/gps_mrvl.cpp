@@ -29,7 +29,7 @@
 #include <unistd.h>
 #include <time.h>
 
-#define GPS_LIB_PATH "/system/lib/libagps_hal.so"
+#define GPS_LIB_PATH "/vendor/lib/libagps_hal.so"
 
 static void* libagps_hal = NULL;
 static GpsInterface* gpsInterface = NULL;
