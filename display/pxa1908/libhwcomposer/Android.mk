@@ -23,4 +23,6 @@ LOCAL_C_INCLUDES := \
 LOCAL_SHARED_LIBRARIES := liblog libutils libcutils libhardware libui libEGL libsync libGAL libgcu libHWComposerGC libbinder libhardware_legacy
 LOCAL_CFLAGS := -DLOG_TAG=\"HWComposerMarvell\" -DPLATFORM_SDK_VERSION=$(PLATFORM_SDK_VERSION) -DENABLE_OVERLAY \
     -DENABLE_HWC_GC_PATH -DINTEGRATED_WITH_MARVELL -Wno-error -Wno-everything
+# libGAL registers a fork handler that cannot be dropped, so never unload it
+LOCAL_LDFLAGS += -Wl,-z,nodelete
 include $(BUILD_SHARED_LIBRARY)

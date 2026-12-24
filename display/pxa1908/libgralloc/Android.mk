@@ -20,4 +20,6 @@ LOCAL_SHARED_LIBRARIES := liblog libutils libcutils libhardware libmvmem libGAL 
 LOCAL_CFLAGS := -DLOG_TAG=\"v_gralloc\" -DDISABLE_FRONT_BUFFER -DANDROID_SDK_VERSION=$(PLATFORM_SDK_VERSION) \
     -DFRAMEBUFFER_PIXEL_FORMAT=$(FRAMEBUFFER_PIXEL_FORMAT) -DDEBUG_CALC_FPS -DgcdENABLE_3D -DUSE_ION \
     -fvisibility=hidden -Wno-error -Wno-everything
+# libGAL registers a fork handler that cannot be dropped, so never unload it
+LOCAL_LDFLAGS += -Wl,-z,nodelete
 include $(BUILD_SHARED_LIBRARY)
