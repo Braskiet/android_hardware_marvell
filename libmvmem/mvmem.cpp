@@ -16,11 +16,12 @@
  */
 
 #include <sys/mman.h>
-#include <ion/ion.h>
 #include <linux/ion.h>
 #include <pthread.h>
 #include <errno.h>
 #include <unistd.h>
+#include <fcntl.h>
+#include <sys/ioctl.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -37,6 +38,38 @@
 #define ALOGF(...)
 #endif
 
+
+/* libion is only a stub which always fails since Android 17: talk to the 3.14 kernel directly. */
+static int ion_open()
+{
+    return open("/dev/ion", O_RDONLY | O_CLOEXEC);
+}
+
+static int ion_alloc_fd(int fd, size_t len, size_t align, unsigned int heap_mask,
+                        unsigned int flags, int *handle_fd)
+{
+    struct ion_allocation_data alloc = {};
+    struct ion_fd_data share = {};
+    struct ion_handle_data handle = {};
+    int ret;
+
+    alloc.len = len;
+    alloc.align = align;
+    alloc.heap_id_mask = heap_mask;
+    alloc.flags = flags;
+    if( ioctl(fd, ION_IOC_ALLOC, &alloc) < 0 )
+        return -errno;
+
+    share.handle = alloc.handle;
+    ret = ioctl(fd, ION_IOC_SHARE, &share) < 0 ? -errno : 0;
+    if( !ret && share.fd < 0 )
+        ret = -EINVAL;
+    handle.handle = alloc.handle;
+    ioctl(fd, ION_IOC_FREE, &handle);
+    if( !ret )
+        *handle_fd = share.fd;
+    return ret;
+}
 
 static pthread_mutex_t mvmem_mutex = PTHREAD_MUTEX_INITIALIZER; 
 
