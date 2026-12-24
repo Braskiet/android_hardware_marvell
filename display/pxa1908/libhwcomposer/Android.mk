@@ -20,7 +20,7 @@ LOCAL_C_INCLUDES := \
     hardware/marvell/pxa1908/original-kernel-headers \
     hardware/libhardware/include \
     system/core/libsync
-LOCAL_SHARED_LIBRARIES := liblog libutils libcutils libhardware libui libEGL libsync libGAL libgcu libHWComposerGC
+LOCAL_SHARED_LIBRARIES := liblog libutils libcutils libhardware libui libEGL libsync libGAL libgcu libHWComposerGC libbinder libhardware_legacy
 LOCAL_CFLAGS := -DLOG_TAG=\"HWComposerMarvell\" -DPLATFORM_SDK_VERSION=$(PLATFORM_SDK_VERSION) -DENABLE_OVERLAY \
     -DENABLE_HWC_GC_PATH -DINTEGRATED_WITH_MARVELL -Wno-error -Wno-everything
 include $(BUILD_SHARED_LIBRARY)

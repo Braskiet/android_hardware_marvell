@@ -16,7 +16,7 @@ LOCAL_C_INCLUDES := \
     vendor/samsung/grandprimevelte/include/libHWComposerGC \
     hardware/marvell/pxa1908/original-kernel-headers \
     hardware/libhardware/include
-LOCAL_SHARED_LIBRARIES := liblog libutils libcutils libhardware libmvmem libGAL
+LOCAL_SHARED_LIBRARIES := liblog libutils libcutils libhardware libmvmem libGAL libbinder
 LOCAL_CFLAGS := -DLOG_TAG=\"v_gralloc\" -DDISABLE_FRONT_BUFFER -DANDROID_SDK_VERSION=$(PLATFORM_SDK_VERSION) \
     -DFRAMEBUFFER_PIXEL_FORMAT=$(FRAMEBUFFER_PIXEL_FORMAT) -DDEBUG_CALC_FPS -DgcdENABLE_3D -DUSE_ION \
     -fvisibility=hidden -Wno-error -Wno-everything
