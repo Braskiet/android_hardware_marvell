@@ -334,6 +334,19 @@ extern int gc_gralloc_alloc(alloc_device_t *Dev, int Width, int Height, int Form
     int alignedWidth2; // [sp+78h] [bp-30h]
     int alignedHeight2; // [sp+7Ch] [bp-2Ch] MAPDST
 
+    if ( Format == HAL_PIXEL_FORMAT_BLOB && Handle && Stride )
+    {
+        // A byte array (JPEG pictures) as wide as it is long. The GPU library cannot describe
+        // that, so keep it in the memory of a picture with lines of 2048 bytes.
+        if ( Width <= 0 || Height <= 0 || Width > 0x4000000 / Height )
+            return -EINVAL;
+        int lines = _ALIGN((Width * Height + 2047) / 2048, 4);
+        int result = gc_gralloc_alloc(Dev, 512, lines, HAL_PIXEL_FORMAT_RGBA_8888, Usage, Handle, Stride);
+        if ( result == 0 )
+            *Stride = Width;
+        return result;
+    }
+
     dirtyHeight = Height;
     dirtyWidth = Width;
     hwtype = (gceHARDWARE_TYPE)1;
