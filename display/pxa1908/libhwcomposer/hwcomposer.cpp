@@ -440,6 +440,12 @@ static int hwc_set(struct hwc_composer_device_1 *dev,
     }
     hwc_layer_1_t* t0 = numDisplays > 0 ? fb_target_layer(displays[0]) : NULL;
     bool rotated = false;
+    if (t0 && !t0->handle) {
+        /* The blob reads the target without checking it. */
+        ALOGW("set: no framebuffer target, frame dropped");
+        drop_frame(numDisplays, displays);
+        return 0;
+    }
     if (t0 && t0->handle) {
         remember_fb_slot(t0->handle);
         if (t0->handle != sSfHeldNow) {
@@ -499,7 +505,7 @@ static int hwc_set(struct hwc_composer_device_1 *dev,
     if(ctx->baseComposer)
     {
         if (numDisplays > 0) wait_frame_fences(displays[0], rotated);
-        if (rotated) wait_previous_flip();
+        if (rotated || (numDisplays > 0 && displays[0] && !needs_client_target(displays[0]))) wait_previous_flip();
         int64_t composeStart = hwc_now_ns();
         status = ctx->baseComposer->set(&ctx->device, numRestDisplays, displays);
         if (rotated) sLastFlipNs = hwc_now_ns();
