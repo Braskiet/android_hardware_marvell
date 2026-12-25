@@ -1,0 +1,8 @@
+on boot
+    chown system system /sys/class/timed_output/vibrator/enable
+    chmod 0660 /sys/class/timed_output/vibrator/enable
+
+service vendor.vibrator-grandprimevelte /vendor/bin/hw/android.hardware.vibrator-service.grandprimevelte
+    class hal
+    user system
+    group system

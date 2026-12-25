@@ -31,10 +31,43 @@ LOCAL_SHARED_LIBRARIES := \
     libutils
 
 LOCAL_MODULE      := MarvellWirelessDaemon
+LOCAL_REQUIRED_MODULES := wpa_supplicant_overlay.conf p2p_supplicant_overlay.conf android.hardware.vibrator-service.grandprimevelte
 LOCAL_CFLAGS      += -Wno-error
 
 LOCAL_SHARED_LIBRARIES += liblog
 LOCAL_CFLAGS += -Wno-error  # Pie: legacy Marvell code
 LOCAL_C_INCLUDES += hardware/marvell/compat-headers
 LOCAL_CFLAGS += -Wno-error -Wno-everything
+include $(BUILD_EXECUTABLE)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := wpa_supplicant_overlay.conf
+LOCAL_LICENSE_KINDS := SPDX-license-identifier-Apache-2.0
+LOCAL_LICENSE_CONDITIONS := notice
+LOCAL_MODULE_CLASS := ETC
+LOCAL_PROPRIETARY_MODULE := true
+LOCAL_MODULE_RELATIVE_PATH := wifi
+LOCAL_SRC_FILES := wpa_supplicant_overlay.conf
+include $(BUILD_PREBUILT)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := p2p_supplicant_overlay.conf
+LOCAL_LICENSE_KINDS := SPDX-license-identifier-Apache-2.0
+LOCAL_LICENSE_CONDITIONS := notice
+LOCAL_MODULE_CLASS := ETC
+LOCAL_PROPRIETARY_MODULE := true
+LOCAL_MODULE_RELATIVE_PATH := wifi
+LOCAL_SRC_FILES := p2p_supplicant_overlay.conf
+include $(BUILD_PREBUILT)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := android.hardware.vibrator-service.grandprimevelte
+LOCAL_LICENSE_KINDS := SPDX-license-identifier-Apache-2.0
+LOCAL_LICENSE_CONDITIONS := notice
+LOCAL_PROPRIETARY_MODULE := true
+LOCAL_MODULE_RELATIVE_PATH := hw
+LOCAL_SRC_FILES := vibrator.cpp
+LOCAL_SHARED_LIBRARIES := libbase libbinder_ndk android.hardware.vibrator-V2-ndk
+LOCAL_INIT_RC := android.hardware.vibrator-service.grandprimevelte.rc
+LOCAL_VINTF_FRAGMENTS := android.hardware.vibrator-service.grandprimevelte.xml
 include $(BUILD_EXECUTABLE)
