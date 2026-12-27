@@ -521,10 +521,53 @@ gc_gralloc_lock_ycbcr(
         return -EINVAL;
     }
 
-    if( hnd->format != HAL_PIXEL_FORMAT_YCbCr_420_888 )
+    if( hnd->format != HAL_PIXEL_FORMAT_YCbCr_420_888 && hnd->format != HAL_PIXEL_FORMAT_YV12 )
         return -EINVAL;
 
+    memset(colors, 0, sizeof(colors));
     res = gc_gralloc_lock(Module, Handle, Usage, Left, Top, Width, Height, (void**)colors);
+    if( res == 0 && hnd->format == HAL_PIXEL_FORMAT_YV12 )
+    {
+        // The software video decoders: Y, then the whole Cr plane, then the whole Cb plane.
+        static int shown;
+        unsigned int width = 0, height = 0;
+        memset(colors, 0, sizeof(colors));
+        gcoSURF_Lock(hnd->surface, 0, (gctPOINTER*)colors);
+        gcoSURF_Unlock(hnd->surface, 0);
+        stride = 0;
+        gcoSURF_GetAlignedSize(hnd->surface, &width, &height, &stride);
+        if( colors[0] == 0 || stride <= 0 || height == 0 )
+        {
+            ALOGE("YV12 buffer %dx%d cannot be locked: %x stride %d height %u",
+                  hnd->width, hnd->height, colors[0], stride, height);
+            return -EINVAL;
+        }
+        unsigned int first = colors[1], second = colors[2];
+        if( first > second )
+        {
+            unsigned int t = first; first = second; second = t;
+        }
+        if( first <= (unsigned int)colors[0] || second == first )
+        {
+            first = colors[0] + stride * height;
+            second = first + (stride / 2) * (height / 2);
+        }
+        ycbcr->y  = (void*)colors[0];
+        ycbcr->cr = (void*)first;
+        ycbcr->cb = (void*)second;
+        ycbcr->chroma_step = 1;
+        ycbcr->ystride = stride;
+        ycbcr->cstride = stride / 2;
+        hnd->lockUsage = Usage;     // unlock writes the cache back
+        if( shown < 3 )
+        {
+            shown++;
+            ALOGW("YV12 buffer %dx%d: stride %d height %u size %d y %x cr +%x cb +%x (library +%x +%x)",
+                  hnd->width, hnd->height, stride, height, hnd->size, colors[0], first - colors[0],
+                  second - colors[0], colors[1] - colors[0], colors[2] - colors[0]);
+        }
+        return 0;
+    }
     if( res == 0 )
     {
         gcoSURF_Lock(hnd->surface, 0, (gctPOINTER*)colors);
