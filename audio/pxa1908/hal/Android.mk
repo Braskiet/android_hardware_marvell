@@ -37,6 +37,7 @@ LOCAL_C_INCLUDES += \
     frameworks/av/include
 
 LOCAL_SHARED_LIBRARIES := \
+    liblog \
     libcutils \
     libtinyalsa \
     libhardware \
