@@ -57,14 +57,6 @@
     #define ENTER_FUNC() {}
 #else
     #define ENTER_FUNC() {}
-    #ifdef ALOGE
-    #undef ALOGE
-    #endif
-    #define ALOGE(...) {}
-    #ifdef ALOGW
-    #undef ALOGW
-    #endif
-    #define ALOGW(...) {}
     #ifdef ALOGI
     #undef ALOGI
     #endif
@@ -73,10 +65,6 @@
     #undef ALOGV
     #endif
     #define ALOGV(...) {}
-    #ifdef ALOGD
-    #undef ALOGD
-    #endif
-    #define ALOGD(...) {}
 #endif
 
 static int loopback_param = 0;
@@ -2060,7 +2048,7 @@ static int out_set_parameters(struct audio_stream *stream,
     {
       ALOGV("%s: no routing during factory_test_route", __FUNCTION__);
       str_parms_destroy(parms);
-      return ret;
+      return 0;
     }
 
     // I don't want to play those sidetones on speaker when I'm on headphone/headset
@@ -2111,7 +2099,7 @@ static int out_set_parameters(struct audio_stream *stream,
   }
 #endif
 
-  return ret;
+  return 0;
 }
 
 static char *out_get_parameters(const struct audio_stream *stream,
@@ -2538,7 +2526,8 @@ static int in_set_parameters(struct audio_stream *stream, const char *kvpairs) {
 #endif
 
   str_parms_destroy(parms);
-  return ret;
+  // ret is the length of a value or -ENOENT: anything but 0 makes startInput fail
+  return 0;
 }
 
 static char *in_get_parameters(const struct audio_stream *stream,

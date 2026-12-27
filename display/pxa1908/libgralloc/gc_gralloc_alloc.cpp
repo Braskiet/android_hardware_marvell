@@ -143,6 +143,7 @@ int _ConvertFormatToSurfaceInfo(
     switch(Format)
     {
     case HAL_PIXEL_FORMAT_YV12:
+    case HAL_PIXEL_FORMAT_YCbCr_420_888:
     case HAL_PIXEL_FORMAT_YCbCr_420_SP_MRVL:
     case HAL_PIXEL_FORMAT_YCbCr_420_P:
     case HAL_PIXEL_FORMAT_YCrCb_420_SP:
