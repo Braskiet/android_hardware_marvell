@@ -2650,6 +2650,35 @@ exit:
   return bytes;
 }
 
+// The microphone is quiet: speech peaks at about -22 dB and at -32 dB in videos, which get no gain
+// from the closed library. Raises speech, but the noise of a silent room only a little.
+static void in_amplify(struct mrvl_stream_in *in, void *buffer, size_t bytes) {
+  int16_t *p = (int16_t *)buffer;
+  size_t n = bytes / 2;
+  const float most = (in->dev->in_device & ~AUDIO_DEVICE_BIT_IN) ==
+                     (AUDIO_DEVICE_IN_BACK_MIC & ~AUDIO_DEVICE_BIT_IN) ? 10.0f : 4.5f;
+  const float quiet = 160, loud = 500;
+  float peak = in_peak(buffer, bytes), gain;
+  if (!n) return;
+  // follows a louder sound at once, then falls to a half in about 0.3 s (reads of 20 ms)
+  in->mic_level = peak > in->mic_level ? peak : in->mic_level * 0.955f;
+  if (in->mic_level <= quiet)
+    gain = 2;
+  else if (in->mic_level >= loud)
+    gain = most;
+  else
+    gain = 2 + (most - 2) * (in->mic_level - quiet) / (loud - quiet);
+  if (peak * gain > 29000) gain = 29000 / peak;
+  float g = in->mic_gain >= 0.5f ? in->mic_gain : gain;
+  if (peak * g > 32000) g = 32000 / peak;
+  const float step = (gain - g) / n;
+  for (size_t i = 0; i < n; i++, g += step) {
+    float v = p[i] * g;
+    p[i] = v > 32767 ? 32767 : v < -32768 ? -32768 : (int16_t)v;
+  }
+  in->mic_gain = gain;
+}
+
 static ssize_t in_read_primary(struct audio_stream_in *stream, void *buffer,
                                size_t bytes) {
   ENTER_FUNC();
@@ -2730,6 +2759,7 @@ static ssize_t in_read_primary(struct audio_stream_in *stream, void *buffer,
       reads = raw_max = out_max = 0;
     }
     if (saved && (bypass || (!out_peak && raw_peak))) memcpy(buffer, raw, bytes);
+    if (in->source != AUDIO_SOURCE_UNPROCESSED) in_amplify(in, buffer, bytes);
   }
 #endif
 

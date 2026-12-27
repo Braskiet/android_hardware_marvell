@@ -278,6 +278,7 @@ struct mrvl_stream_in {
   struct listnode effect_interfaces;
   struct echo_reference_buffer ref_buffer;
   audio_io_handle_t io_handle;
+  float mic_level, mic_gain;  // of in_amplify()
 
 #ifdef WITH_ACOUSTIC
   int acoustic_manager;
