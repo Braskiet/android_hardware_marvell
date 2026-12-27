@@ -348,6 +348,18 @@ extern int gc_gralloc_alloc(alloc_device_t *Dev, int Width, int Height, int Form
         return result;
     }
 
+    // Pictures the GPU draws for the software encoder. The memory meant for the hardware encoder is
+    // mapped into the GPU page by page, which nothing else draws to; use what screenshots use.
+    if ( (Usage & (GRALLOC_USAGE_HW_VIDEO_ENCODER|GRALLOC_USAGE_HW_RENDER)) ==
+             (GRALLOC_USAGE_HW_VIDEO_ENCODER|GRALLOC_USAGE_HW_RENDER)
+         && (Format == HAL_PIXEL_FORMAT_RGBA_8888 || Format == HAL_PIXEL_FORMAT_RGBX_8888) )
+    {
+        ALOGW("encoder picture %dx%d usage 0x%x", Width, Height, Usage);
+        // not SW_READ_OFTEN: that memory is cached and nothing here invalidates it before a read
+        Usage = (Usage & ~(GRALLOC_USAGE_HW_VIDEO_ENCODER|GRALLOC_USAGE_SW_READ_MASK|GRALLOC_USAGE_SW_WRITE_MASK))
+                | GRALLOC_USAGE_SW_READ_RARELY | GRALLOC_USAGE_MRVL_ENCODER_PICTURE;
+    }
+
     dirtyHeight = Height;
     dirtyWidth = Width;
     hwtype = (gceHARDWARE_TYPE)1;

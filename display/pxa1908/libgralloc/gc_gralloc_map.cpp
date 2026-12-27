@@ -453,7 +453,7 @@ gc_gralloc_lock(
     if( hnd->surface == NULL )
         return -EINVAL;
 
-    if( (Usage & hnd->allocUsage) != Usage )
+    if( (Usage & hnd->allocUsage) != Usage && !(hnd->allocUsage & GRALLOC_USAGE_MRVL_ENCODER_PICTURE) )
         ALOGW("Invalid access to buffer=%p: lockUsage=0x%08x, allocUsage=0x%08x", hnd, Usage, hnd->allocUsage);
 
     *Vaddr = (void*)hnd->base;
@@ -468,6 +468,20 @@ gc_gralloc_lock(
     }
     if( hnd->signal != NULL )
         gcoOS_WaitSignal(0, hnd->signal, gcvINFINITE);
+
+    if( (hnd->allocUsage & GRALLOC_USAGE_MRVL_ENCODER_PICTURE) && hnd->base )
+    {
+        // black or a picture? A few of the pixels the encoder is about to read.
+        static int frames;
+        if( frames < 5 || frames % 100 == 0 )
+        {
+            const uint32_t *px = (const uint32_t *)(uintptr_t)hnd->base;
+            uint32_t step = hnd->size / 4 / 6;
+            ALOGW("encoder picture %d: %dx%d %08x %08x %08x %08x %08x", frames, hnd->width, hnd->height,
+                  px[step], px[2 * step], px[3 * step], px[4 * step], px[5 * step]);
+        }
+        frames++;
+    }
 
     gcoHAL_SetHardwareType(0, hwtype);
     return 0;

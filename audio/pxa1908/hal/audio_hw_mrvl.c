@@ -2612,6 +2612,17 @@ exit:
   return bytes;
 }
 
+// highest absolute value of some samples
+static int in_peak(const void *buffer, size_t bytes) {
+  const int16_t *p = (const int16_t *)buffer;
+  int peak = 0;
+  for (size_t i = 0; i < bytes / 2; i++) {
+    int v = p[i] < 0 ? -p[i] : p[i];
+    if (v > peak) peak = v;
+  }
+  return peak;
+}
+
 static ssize_t in_read_primary(struct audio_stream_in *stream, void *buffer,
                                size_t bytes) {
   ENTER_FUNC();
@@ -2675,8 +2686,23 @@ static ssize_t in_read_primary(struct audio_stream_in *stream, void *buffer,
       (in->source != AUDIO_SOURCE_VOICE_RECOGNITION)) {
     int16_t *p = (int16_t *)buffer;
     size_t in_frames = bytes / audio_stream_in_frame_size((const struct audio_stream_in *)&in->stream.common);
-    //size_t in_frames = bytes / audio_stream_frame_size(&in->stream.common);
+    // The closed library may return silence: keep what the microphone gave. in->lock is held.
+    static int16_t raw[8192];
+    static int reads, raw_max, out_max, bypass;
+    int raw_peak = in_peak(buffer, bytes), out_peak;
+    bool saved = bytes <= sizeof(raw);
+    if (saved) memcpy(raw, buffer, bytes);
     acoustic_manager_process(in->acoustic_manager, p, in_frames);
+    out_peak = in_peak(buffer, bytes);
+    if (raw_peak > raw_max) raw_max = raw_peak;
+    if (out_peak > out_max) out_max = out_peak;
+    if (++reads >= 100) {
+      bypass = raw_max > 8 && out_max * 16 < raw_max;
+      ALOGW("microphone level %d, after the effects %d%s", raw_max, out_max,
+            bypass ? ", leaving them out" : "");
+      reads = raw_max = out_max = 0;
+    }
+    if (saved && (bypass || (!out_peak && raw_peak))) memcpy(buffer, raw, bytes);
   }
 #endif
 

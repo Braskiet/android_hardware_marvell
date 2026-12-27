@@ -47,6 +47,8 @@ struct private_handle_t;
 #define GC_PRIVATE_HANDLE_FD_COUNT    2
 
 #define GRALLOC_USAGE_MRVL_PRIVATE_1 0x400000
+/* set by the allocator: a picture the GPU draws and the software encoder reads */
+#define GRALLOC_USAGE_MRVL_ENCODER_PICTURE 0x20000000
 
 class __DEBUG_CLASS_LOG__
 {
