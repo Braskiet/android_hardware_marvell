@@ -1234,6 +1234,8 @@ static int start_output_stream_low_latency(struct mrvl_stream_out *out) {
     ALOGE("%s open tiny alsa device error", __FUNCTION__);
     return -1;
   }
+  ALOGD("%s: device 0x%x mode %d fm %d", __FUNCTION__, madev->out_device, madev->mode,
+        madev->fm_handle != NULL);
   // configure playback input path
   select_interface(madev, ID_IPATH_RX_HIFI_LL, true);
 
@@ -1495,7 +1497,8 @@ static void set_fm_parameters(struct mrvl_audio_device *madev, struct str_parms 
                 select_interface(madev, ID_IPATH_RX_FM, true);
                 madev->in_fm = true;
             }
-            madev->out_device = madev->fm_device;
+            if( madev->fm_device )
+                madev->out_device = madev->fm_device;
             select_output_device(madev);
         }
         str_parms_del(param, AUDIO_PARAMETER_FM_MODE);
@@ -2623,9 +2626,20 @@ static int in_peak(const void *buffer, size_t bytes) {
   return peak;
 }
 
+static void set_fm_mode(struct mrvl_audio_device *madev, const char *mode) {
+  struct str_parms *param = str_parms_create_str(mode);
+  ALOGW("%s: %s", __FUNCTION__, mode);
+  set_fm_parameters(madev, param);
+  str_parms_destroy(param);
+}
+
 static ssize_t in_read_primary(struct audio_stream_in *stream, void *buffer,
                                size_t bytes) {
   ENTER_FUNC();
+  if (((struct mrvl_stream_in *)stream)->source == AUDIO_SOURCE_IN_FM_TUNER &&
+      ((struct mrvl_stream_in *)stream)->standby &&
+      !((struct mrvl_stream_in *)stream)->dev->in_fm)
+    set_fm_mode(((struct mrvl_stream_in *)stream)->dev, "fm_mode=on");
   int ret = 0;
   struct mrvl_stream_in *in = (struct mrvl_stream_in *)stream;
   struct mrvl_audio_device *madev = in->dev;
@@ -3469,13 +3483,8 @@ static int mrvl_hw_dev_open_input_stream(struct audio_hw_device *dev,
           config->sample_rate, config->channel_mask, devices);
   }
 
-  if( devices == AUDIO_DEVICE_IN_FM_TUNER )
-  {
-    struct str_parms *param = NULL;
-    param = str_parms_create_str("fm_mode=on");
-    set_fm_parameters(madev, param);
-    str_parms_destroy(param);
-  }
+  // The radio is switched on by the first read: the audio policy opens and closes every input
+  // once when it starts, and in FM mode playback no longer selects its output device.
 
   *stream_in = NULL;
 
@@ -3549,6 +3558,9 @@ static void mrvl_hw_dev_close_input_stream(struct audio_hw_device *dev,
   struct mrvl_audio_device *madev = (struct mrvl_audio_device *)dev;
   struct mrvl_stream_in *in = (struct mrvl_stream_in *)stream;
   ALOGI("%s", __FUNCTION__);
+
+  if (in->source == AUDIO_SOURCE_IN_FM_TUNER && madev->in_fm)
+    set_fm_mode(madev, "fm_mode=off");
 
   pthread_mutex_lock(&madev->lock);
   pthread_mutex_lock(&in->lock);
