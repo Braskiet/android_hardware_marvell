@@ -5,9 +5,15 @@
 #include <android-base/logging.h>
 #include <android/binder_manager.h>
 #include <android/binder_process.h>
+#include <algorithm>
+#include <chrono>
 
 using namespace aidl::android::hardware::vibrator;
 using ndk::ScopedAStatus;
+
+// The motor needs this long to be felt at all. The framework asks for 10 to 30 ms for a key press.
+constexpr int32_t kShortest = 50;
+static std::chrono::steady_clock::time_point shortest_end;
 
 static ScopedAStatus enable(int32_t ms) {
     if (!android::base::WriteStringToFile(std::to_string(ms), "/sys/class/timed_output/vibrator/enable")) {
@@ -19,10 +25,16 @@ static ScopedAStatus enable(int32_t ms) {
 
 class Vibrator : public BnVibrator {
     ScopedAStatus getCapabilities(int32_t* caps) override { *caps = 0; return ScopedAStatus::ok(); }
-    ScopedAStatus off() override { return enable(0); }
+    ScopedAStatus off() override {
+        // a short pulse is still running: the kernel timer ends it
+        if (std::chrono::steady_clock::now() < shortest_end) return ScopedAStatus::ok();
+        return enable(0);
+    }
     ScopedAStatus on(int32_t ms, const std::shared_ptr<IVibratorCallback>& callback) override {
         if (callback) return ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
-        return enable(ms);
+        if (ms <= 0) return enable(0);
+        shortest_end = std::chrono::steady_clock::now() + std::chrono::milliseconds(kShortest);
+        return enable(std::max(ms, kShortest));
     }
     ScopedAStatus getSupportedEffects(std::vector<Effect>* v) override { v->clear(); return ScopedAStatus::ok(); }
     ScopedAStatus getSupportedPrimitives(std::vector<CompositePrimitive>* v) override { v->clear(); return ScopedAStatus::ok(); }

@@ -31,7 +31,8 @@ LOCAL_SHARED_LIBRARIES := \
     libutils
 
 LOCAL_MODULE      := MarvellWirelessDaemon
-LOCAL_REQUIRED_MODULES := wpa_supplicant_overlay.conf p2p_supplicant_overlay.conf android.hardware.vibrator-service.grandprimevelte
+LOCAL_REQUIRED_MODULES := wpa_supplicant_overlay.conf p2p_supplicant_overlay.conf android.hardware.vibrator-service.grandprimevelte \
+    audio.bluetooth.default android.hardware.bluetooth.audio-impl  # sound over Bluetooth
 LOCAL_CFLAGS      += -Wno-error
 
 LOCAL_SHARED_LIBRARIES += liblog
