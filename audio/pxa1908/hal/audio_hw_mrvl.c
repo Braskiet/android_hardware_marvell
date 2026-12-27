@@ -1242,7 +1242,9 @@ static int start_output_stream_low_latency(struct mrvl_stream_out *out) {
   // configure playback output path if necessary
   // only when not in VC/FM mode, using fm_handle to distinguish whether FM path
   // is enabled
-  if ((madev->mode != AUDIO_MODE_IN_CALL) && (!madev->fm_handle)) {
+  if ((madev->mode != AUDIO_MODE_IN_CALL) &&
+      (!madev->fm_handle || !mrvl_path_manager.active_out_device)) {
+    if (!madev->out_device) madev->out_device = AUDIO_DEVICE_OUT_SPEAKER;
     select_output_device(madev);
   }
 
@@ -1277,7 +1279,9 @@ static int start_output_stream_deep_buffer(struct mrvl_stream_out *out) {
   // configure Music playback output and input path
   // only when not in VC/FM mode, using fm_handle to distinguish whether FM path
   // is enabled
-  if ((madev->mode != AUDIO_MODE_IN_CALL) && (!madev->fm_handle)) {
+  if ((madev->mode != AUDIO_MODE_IN_CALL) &&
+      (!madev->fm_handle || !mrvl_path_manager.active_out_device)) {
+    if (!madev->out_device) madev->out_device = AUDIO_DEVICE_OUT_SPEAKER;
     select_output_device(madev);
   }
 
@@ -2051,7 +2055,7 @@ static int out_set_parameters(struct audio_stream *stream,
     {
       ALOGV("%s: no routing during factory_test_route", __FUNCTION__);
       str_parms_destroy(parms);
-      return 0;
+      return ret;
     }
 
     // I don't want to play those sidetones on speaker when I'm on headphone/headset
@@ -2102,7 +2106,9 @@ static int out_set_parameters(struct audio_stream *stream,
   }
 #endif
 
-  return 0;
+  // Not 0 on purpose: the policy then sends the routing again before every sound, which selects
+  // the speaker and sets up the acoustic library again after a standby.
+  return ret;
 }
 
 static char *out_get_parameters(const struct audio_stream *stream,
@@ -2157,6 +2163,35 @@ static int out_set_volume(struct audio_stream_out *stream, float left,
   return -ENOSYS;
 }
 
+// highest absolute value of some samples
+static int in_peak(const void *buffer, size_t bytes) {
+  const int16_t *p = (const int16_t *)buffer;
+  int peak = 0;
+  for (size_t i = 0; i < bytes / 2; i++) {
+    int v = p[i] < 0 ? -p[i] : p[i];
+    if (v > peak) peak = v;
+  }
+  return peak;
+}
+
+#ifdef WITH_ACOUSTIC
+#define OUT_COPY_BYTES 32768
+// The closed library may turn sound into silence: play what came in then. copy belongs to the caller.
+static void out_process_acoustic(struct mrvl_stream_out *out, void *buffer, size_t bytes,
+                                 size_t frames, void *copy) {
+  static int silenced;
+  int peak = in_peak(buffer, bytes);
+  bool saved = bytes <= OUT_COPY_BYTES;
+  if (saved) memcpy(copy, buffer, bytes);
+  acoustic_manager_process(out->acoustic_manager, (signed short *)buffer, frames);
+  if (saved && peak > 64 && in_peak(buffer, bytes) == 0) {
+    memcpy(buffer, copy, bytes);
+    if (silenced++ % 200 == 0)
+      ALOGW("the effects silenced the output (level %d), leaving them out", peak);
+  }
+}
+#endif
+
 static ssize_t out_write_low_latency(struct audio_stream_out *stream,
                                      const void *buffer, size_t bytes) {
   ENTER_FUNC();
@@ -2204,8 +2239,8 @@ static ssize_t out_write_low_latency(struct audio_stream_out *stream,
 
 #ifdef WITH_ACOUSTIC
   if (!is_in_voip_vt(madev->mode)) {
-    acoustic_manager_process(out->acoustic_manager, (signed short *)buffer,
-                             out_frames);
+    static int16_t copy[OUT_COPY_BYTES / 2];  // out->lock is held
+    out_process_acoustic(out, (void *)buffer, bytes, out_frames, copy);
   }
 #endif
 
@@ -2279,8 +2314,8 @@ static ssize_t out_write_deep_buffer(struct audio_stream_out *stream,
 
 #ifdef WITH_ACOUSTIC
   if (!is_in_voip_vt(madev->mode)) {
-    acoustic_manager_process(out->acoustic_manager, (signed short *)buffer,
-                             out_frames);
+    static int16_t copy[OUT_COPY_BYTES / 2];  // out->lock is held
+    out_process_acoustic(out, (void *)buffer, bytes, out_frames, copy);
   }
 #endif
 
@@ -2615,31 +2650,9 @@ exit:
   return bytes;
 }
 
-// highest absolute value of some samples
-static int in_peak(const void *buffer, size_t bytes) {
-  const int16_t *p = (const int16_t *)buffer;
-  int peak = 0;
-  for (size_t i = 0; i < bytes / 2; i++) {
-    int v = p[i] < 0 ? -p[i] : p[i];
-    if (v > peak) peak = v;
-  }
-  return peak;
-}
-
-static void set_fm_mode(struct mrvl_audio_device *madev, const char *mode) {
-  struct str_parms *param = str_parms_create_str(mode);
-  ALOGW("%s: %s", __FUNCTION__, mode);
-  set_fm_parameters(madev, param);
-  str_parms_destroy(param);
-}
-
 static ssize_t in_read_primary(struct audio_stream_in *stream, void *buffer,
                                size_t bytes) {
   ENTER_FUNC();
-  if (((struct mrvl_stream_in *)stream)->source == AUDIO_SOURCE_IN_FM_TUNER &&
-      ((struct mrvl_stream_in *)stream)->standby &&
-      !((struct mrvl_stream_in *)stream)->dev->in_fm)
-    set_fm_mode(((struct mrvl_stream_in *)stream)->dev, "fm_mode=on");
   int ret = 0;
   struct mrvl_stream_in *in = (struct mrvl_stream_in *)stream;
   struct mrvl_audio_device *madev = in->dev;
@@ -3483,8 +3496,13 @@ static int mrvl_hw_dev_open_input_stream(struct audio_hw_device *dev,
           config->sample_rate, config->channel_mask, devices);
   }
 
-  // The radio is switched on by the first read: the audio policy opens and closes every input
-  // once when it starts, and in FM mode playback no longer selects its output device.
+  if( devices == AUDIO_DEVICE_IN_FM_TUNER )
+  {
+    struct str_parms *param = NULL;
+    param = str_parms_create_str("fm_mode=on");
+    set_fm_parameters(madev, param);
+    str_parms_destroy(param);
+  }
 
   *stream_in = NULL;
 
@@ -3558,9 +3576,6 @@ static void mrvl_hw_dev_close_input_stream(struct audio_hw_device *dev,
   struct mrvl_audio_device *madev = (struct mrvl_audio_device *)dev;
   struct mrvl_stream_in *in = (struct mrvl_stream_in *)stream;
   ALOGI("%s", __FUNCTION__);
-
-  if (in->source == AUDIO_SOURCE_IN_FM_TUNER && madev->in_fm)
-    set_fm_mode(madev, "fm_mode=off");
 
   pthread_mutex_lock(&madev->lock);
   pthread_mutex_lock(&in->lock);
