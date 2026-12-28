@@ -2196,15 +2196,17 @@ static void out_process_acoustic(struct mrvl_stream_out *out, void *buffer, size
 // in tenths from the property; what gets too loud is turned down again and rounded off.
 #define SPEAKER_GAIN_PROPERTY "persist.debug.g531f.speaker"
 static void amplify_speaker(int16_t *p, size_t n, float most, float *state) {
-  const float knee = 24000, room = 8700;
+  const float knee = 29000, room = 3700;
   float peak = in_peak(p, n * 2), gain = *state >= 1 ? *state : 1, next;
   if (!n) return;
   // up by at most 4 % per write (about 20 ms), down at once
   next = gain * 1.04f;
   if (next > most) next = most;
-  if (peak * next > 32000) next = 32000 / peak;
+  if (peak * next > 28000) next = 28000 / peak;  // the codec adds 3 dB
   if (next < 1) next = 1;
   if (gain > next) gain = next;
+  *state = next;
+  if (gain == 1 && next == 1) return;  // loud enough
   const float step = (next - gain) / n;
   for (size_t i = 0; i < n; i++, gain += step) {
     float v = p[i] * gain, a = v < 0 ? -v : v;
@@ -2215,7 +2217,6 @@ static void amplify_speaker(int16_t *p, size_t n, float most, float *state) {
     }
     p[i] = (int16_t)v;
   }
-  *state = next;
 }
 
 static void out_amplify(struct mrvl_stream_out *out, void *buffer, size_t bytes) {
