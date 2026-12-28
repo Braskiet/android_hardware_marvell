@@ -2192,6 +2192,46 @@ static void out_process_acoustic(struct mrvl_stream_out *out, void *buffer, size
 }
 #endif
 
+// The speaker is quiet although the hardware gains are at their maximum. Amplifies up to the gain
+// in tenths from the property; what gets too loud is turned down again and rounded off.
+#define SPEAKER_GAIN_PROPERTY "persist.debug.g531f.speaker"
+static void amplify_speaker(int16_t *p, size_t n, float most, float *state) {
+  const float knee = 24000, room = 8700;
+  float peak = in_peak(p, n * 2), gain = *state >= 1 ? *state : 1, next;
+  if (!n) return;
+  // up by at most 4 % per write (about 20 ms), down at once
+  next = gain * 1.04f;
+  if (next > most) next = most;
+  if (peak * next > 32000) next = 32000 / peak;
+  if (next < 1) next = 1;
+  if (gain > next) gain = next;
+  const float step = (next - gain) / n;
+  for (size_t i = 0; i < n; i++, gain += step) {
+    float v = p[i] * gain, a = v < 0 ? -v : v;
+    if (a > knee) {
+      const float t = (a - knee) / room;
+      a = knee + room * t / (1 + t);
+      v = v < 0 ? -a : a;
+    }
+    p[i] = (int16_t)v;
+  }
+  *state = next;
+}
+
+static void out_amplify(struct mrvl_stream_out *out, void *buffer, size_t bytes) {
+  static int writes, tenths = 25;
+  if (writes++ % 50 == 0) {
+    tenths = property_get_int32(SPEAKER_GAIN_PROPERTY, 25);
+    if (tenths < 10) tenths = 10;
+    if (tenths > 60) tenths = 60;
+  }
+  if (out->dev->out_device != AUDIO_DEVICE_OUT_SPEAKER) {
+    out->speaker_gain = 1;
+    return;
+  }
+  amplify_speaker((int16_t *)buffer, bytes / 2, tenths / 10.0f, &out->speaker_gain);
+}
+
 static ssize_t out_write_low_latency(struct audio_stream_out *stream,
                                      const void *buffer, size_t bytes) {
   ENTER_FUNC();
@@ -2241,6 +2281,7 @@ static ssize_t out_write_low_latency(struct audio_stream_out *stream,
   if (!is_in_voip_vt(madev->mode)) {
     static int16_t copy[OUT_COPY_BYTES / 2];  // out->lock is held
     out_process_acoustic(out, (void *)buffer, bytes, out_frames, copy);
+    out_amplify(out, (void *)buffer, bytes);
   }
 #endif
 
@@ -2316,6 +2357,7 @@ static ssize_t out_write_deep_buffer(struct audio_stream_out *stream,
   if (!is_in_voip_vt(madev->mode)) {
     static int16_t copy[OUT_COPY_BYTES / 2];  // out->lock is held
     out_process_acoustic(out, (void *)buffer, bytes, out_frames, copy);
+    out_amplify(out, (void *)buffer, bytes);
   }
 #endif
 

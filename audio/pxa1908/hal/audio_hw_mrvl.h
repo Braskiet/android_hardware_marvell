@@ -239,6 +239,7 @@ struct mrvl_audio_effect
 
 struct mrvl_stream_out {
   struct audio_stream_out stream;
+  float speaker_gain;  // of out_amplify()
   struct mrvl_audio_device *dev;
   audio_format_t format;
   //int64_t format;
