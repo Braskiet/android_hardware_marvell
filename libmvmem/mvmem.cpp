@@ -78,7 +78,6 @@ int ion_open_lock()
     static int ion_fd = -1;
     pthread_mutex_lock(&mvmem_mutex);
 
-    ALOGV("%s",__FUNCTION__);
     if( ion_fd < 0 )
         ion_fd = ion_open();
     pthread_mutex_unlock(&mvmem_mutex);
@@ -92,7 +91,6 @@ int mvmem_alloc(size_t len, unsigned int _flags, size_t align)
     int flags;
     int handle_fd;
 
-    ALOGV("%s",__FUNCTION__);
     if( _flags & 2 )
         heap_mask = ION_HEAP_SYSTEM_MASK;
     else
@@ -124,7 +122,6 @@ int mvmem_set_name(int handle_fd, const char *name)
     struct ion_buffer_name_data param;
     int ion_fd = ion_open_lock();
 
-    ALOGV("%s",__FUNCTION__);
     if( ion_fd < 0 )
         return -ENOENT;
 
@@ -139,7 +136,6 @@ int mvmem_get_phys(int handle_fd, int *phys)
     int ion_fd = ion_open_lock();
     int result;
 
-    ALOGV("%s",__FUNCTION__);
     if( ion_fd < 0 )
         return -ENOENT;
 
@@ -158,11 +154,9 @@ int mvmem_get_dma_addr(int handle_fd, int *dma)
     struct ion_phys_data param;
     int result;
 
-    ALOGV("%s",__FUNCTION__);
     if( ion_fd < 0 )
         return -ENOENT;
 
-    ALOGV("%s",__FUNCTION__);
 
     param.fd = handle_fd;
     param.flags = ION_BUFFER_TYPE_DMA;
@@ -178,7 +172,6 @@ int mvmem_sync(int handle_fd, int fd)
     struct ion_fd_data param;
     int ion_fd = ion_open_lock();
 
-    ALOGV("%s",__FUNCTION__);
     if( ion_fd < 0 )
         return -ENOENT;
 
@@ -193,7 +186,6 @@ int mvmem_sync_range(int handle_fd, int offset, int size, int note)
     struct ion_sync_range_data param;
     int ion_fd = ion_open_lock();
 
-    ALOGV("%s",__FUNCTION__);
     if( ion_fd < 0 )
         return -ENOENT;
 
@@ -221,7 +213,6 @@ int mvmem_notify(int handle_fd, int note)
     int result;
     struct ion_notify_data param;
 
-    ALOGV("%s",__FUNCTION__);
     if( ion_fd < 0 )
         return -ENOENT;
 
